@@ -57,7 +57,50 @@
     text-transform: uppercase;
     color: var(--ink-soft);
   }
-  .masthead .right { text-align: right; }
+  .masthead .right {
+    text-align: right;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 10px;
+  }
+  .masthead .right .region-tag {
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+  }
+  .audience-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    max-width: 100%;
+  }
+  .audience-pill strong {
+    color: var(--accent-2);
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .aud-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--accent-2);
+    flex-shrink: 0;
+    animation: audpulse 2s ease-in-out infinite;
+  }
+  @keyframes audpulse {
+    0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(31, 77, 63, 0.35); }
+    50% { opacity: 0.85; box-shadow: 0 0 0 6px rgba(31, 77, 63, 0); }
+  }
   .masthead h1 {
     font-family: 'Fraunces', serif;
     font-weight: 800;
@@ -388,7 +431,13 @@
   <header class="masthead">
     <div class="left" id="m-left">refreshing every 2m</div>
     <h1>The <em>Trend</em> Sheet</h1>
-    <div class="right" id="m-right">Tamil Nadu · 2026</div>
+    <div class="right" id="m-right">
+      <div class="audience-pill" id="audience-pill" title="Tabs that recently loaded this dashboard from this same server. Each browser tab counts once; not a global internet total.">
+        <span class="aud-dot" aria-hidden="true"></span>
+        <span><strong id="watch-count">—</strong> watching</span>
+      </div>
+      <div class="region-tag">Tamil Nadu · 2026</div>
+    </div>
   </header>
   <p class="deck">A live readout of the General Election to Assembly Constituencies, May 2026.</p>
 
@@ -407,7 +456,8 @@
   <footer>
     Source: Election Commission of India — results.eci.gov.in/ResultAcGenMay2026.<br>
     Trends are based on partial counting rounds and shift as later rounds are tallied.<br>
-    Dashboard refreshes data every 30&nbsp;seconds; scraper polls ECI every 2&nbsp;minutes.
+    Dashboard refreshes data every 30&nbsp;seconds; scraper polls ECI every 2&nbsp;minutes.<br>
+    “Watching” counts open tabs that pinged <em>this</em> server within the last minute (approximate, same-origin only).
   </footer>
 </div>
 
@@ -696,6 +746,50 @@ async function tick() {
 }
 tick();
 setInterval(tick, 30_000); // refresh from disk every 30s
+
+/* --- Live viewer count (same server only; heartbeat via run.py) --- */
+function viewerSessionId() {
+  try {
+    let id = sessionStorage.getItem('eci_viewer');
+    if (!id && typeof crypto !== 'undefined' && crypto.randomUUID) {
+      id = crypto.randomUUID();
+      sessionStorage.setItem('eci_viewer', id);
+    }
+    return id || '';
+  } catch (_) {
+    return '';
+  }
+}
+
+function setWatchCount(n) {
+  const el = document.getElementById('watch-count');
+  if (el && typeof n === 'number' && n >= 0) el.textContent = String(n);
+}
+
+async function pingPresence() {
+  const id = viewerSessionId();
+  if (!id) return;
+  try {
+    const r = await fetch('/api/ping?id=' + encodeURIComponent(id), { cache: 'no-store' });
+    if (!r.ok) return;
+    const j = await r.json();
+    if (typeof j.watchers === 'number') setWatchCount(j.watchers);
+  } catch (_) { /* offline or file:// */ }
+}
+
+async function pollWatchersOnly() {
+  try {
+    const r = await fetch('/api/watchers?t=' + Date.now(), { cache: 'no-store' });
+    if (!r.ok) return;
+    const j = await r.json();
+    if (typeof j.watchers === 'number') setWatchCount(j.watchers);
+  } catch (_) {}
+}
+
+pingPresence();
+pollWatchersOnly();
+setInterval(pingPresence, 12_000);
+setInterval(pollWatchersOnly, 5_000);
 </script>
 </body>
 </html>

@@ -4,16 +4,21 @@ Run scraper + serve dashboard on http://<host>:<port>
 Default port 8765; if busy, tries the next ports up. Override with ECI_DASHBOARD_PORT.
 
 Environment:
-  ECI_BIND_HOST   Address to bind (default 127.0.0.1; use 0.0.0.0 in Docker/Codespaces).
-  SKIP_BROWSER    If 1/true, do not open a browser (typical in containers).
+  ECI_BIND_HOST          Address to bind (default 127.0.0.1; use 0.0.0.0 in Docker/Codespaces).
+  SKIP_BROWSER           If 1/true, do not open a browser (typical in containers).
+  ECI_WATCHER_TTL_SEC    Presence timeout for live viewer count (default 45).
 One command, two threads. Ctrl+C stops both.
 """
 import http.server
+import json
 import os
+import re
 import socketserver
 import subprocess
 import sys
 import threading
+import time
+import urllib.parse
 import webbrowser
 from pathlib import Path
 
@@ -23,6 +28,37 @@ PORT_TRIES = 25
 # 0.0.0.0 so Docker / Codespaces port forwarding can reach the dashboard
 BIND_HOST = os.environ.get("ECI_BIND_HOST", "127.0.0.1").strip() or "127.0.0.1"
 
+_WATCH_TTL = float(os.environ.get("ECI_WATCHER_TTL_SEC", "45"))
+_WATCHERS: dict[str, float] = {}
+_WATCHERS_LOCK = threading.Lock()
+_UUID_RE = re.compile(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-5][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$")
+
+
+def _watchers_prune_and_count(now: float) -> int:
+    with _WATCHERS_LOCK:
+        stale = [k for k, t in _WATCHERS.items() if now - t > _WATCH_TTL]
+        for k in stale:
+            del _WATCHERS[k]
+        return len(_WATCHERS)
+
+
+def _watchers_touch(client_id: str) -> int:
+    """Register a dashboard tab (UUID) and return how many are still within TTL."""
+    now = time.monotonic()
+    cid = (client_id or "").strip()
+    if not _UUID_RE.match(cid):
+        return _watchers_prune_and_count(now)
+    cid = cid.lower()
+    with _WATCHERS_LOCK:
+        stale = [k for k, t in _WATCHERS.items() if now - t > _WATCH_TTL]
+        for k in stale:
+            del _WATCHERS[k]
+        _WATCHERS[cid] = now
+        if len(_WATCHERS) > 5000:
+            for k, _ in sorted(_WATCHERS.items(), key=lambda kv: kv[1])[:2000]:
+                del _WATCHERS[k]
+        return len(_WATCHERS)
+
 
 def _make_httpd(port: int) -> socketserver.TCPServer:
     class Handler(http.server.SimpleHTTPRequestHandler):
@@ -31,6 +67,36 @@ def _make_httpd(port: int) -> socketserver.TCPServer:
 
         def log_message(self, *args, **kwargs):
             pass
+
+        def _send_json(self, code: int, payload: dict) -> None:
+            body = json.dumps(payload, separators=(",", ":")).encode("utf-8")
+            self.send_response(code)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(body)
+
+        def do_GET(self) -> None:  # noqa: N802
+            parsed = urllib.parse.urlparse(self.path)
+            path = parsed.path.rstrip("/") or "/"
+            if path == "/api/watchers":
+                n = _watchers_prune_and_count(time.monotonic())
+                self._send_json(
+                    200,
+                    {
+                        "watchers": n,
+                        "ttl_sec": int(_WATCH_TTL),
+                    },
+                )
+                return
+            if path == "/api/ping":
+                qs = urllib.parse.parse_qs(parsed.query)
+                raw_id = (qs.get("id") or [""])[0]
+                n = _watchers_touch(raw_id)
+                self._send_json(200, {"ok": True, "watchers": n})
+                return
+            super().do_GET()
 
     return socketserver.TCPServer((BIND_HOST, port), Handler)
 
