@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>TN 2026 — Live Trends</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,800&family=JetBrains+Mono:wght@400;500;700&family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #f4efe6;
+    --paper-2: #ebe3d3;
+    --ink: #1a1814;
+    --ink-soft: #54493a;
+    --rule: #c9bda4;
+    --accent: #b3361c;     /* vermillion */
+    --accent-2: #1f4d3f;   /* deep green */
+    --gold: #b8902a;
+    --dmk: #b3361c;
+    --aiadmk: #1f4d3f;
+    --tvk: #b8902a;
+    --bjp: #d97706;
+    --inc: #1d4ed8;
+    --other: #54493a;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: 'Inter Tight', sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+    background-image:
+      radial-gradient(circle at 20% 10%, rgba(0,0,0,0.025) 1px, transparent 1px),
+      radial-gradient(circle at 80% 60%, rgba(0,0,0,0.02) 1px, transparent 1px);
+    background-size: 7px 7px, 11px 11px;
+  }
+  .wrap { max-width: 1280px; margin: 0 auto; padding: 32px 28px 80px; }
+
+  /* --- Masthead --- */
+  .masthead {
+    border-top: 6px double var(--ink);
+    border-bottom: 1px solid var(--ink);
+    padding: 22px 0 14px;
+    margin-bottom: 8px;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: end;
+    gap: 24px;
+  }
+  .masthead .left, .masthead .right {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+  }
+  .masthead .right { text-align: right; }
+  .masthead h1 {
+    font-family: 'Fraunces', serif;
+    font-weight: 800;
+    font-size: clamp(38px, 6vw, 62px);
+    letter-spacing: -0.03em;
+    line-height: 0.95;
+    margin: 0;
+    text-align: center;
+    font-variation-settings: "opsz" 144;
+  }
+  .masthead h1 em {
+    font-style: italic;
+    font-weight: 400;
+    color: var(--accent);
+  }
+  .deck {
+    text-align: center;
+    font-family: 'Fraunces', serif;
+    font-style: italic;
+    font-size: 16px;
+    color: var(--ink-soft);
+    margin: 6px 0 0;
+  }
+
+  /* --- Status bar --- */
+  .ticker {
+    margin: 18px 0 32px;
+    border: 1px solid var(--rule);
+    background: var(--paper-2);
+    padding: 10px 16px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 24px;
+    align-items: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.04em;
+  }
+  .ticker .dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 0 0 var(--accent);
+    animation: pulse 1.6s infinite;
+    display: inline-block;
+    margin-right: 8px;
+    vertical-align: middle;
+  }
+  @keyframes pulse {
+    0% { box-shadow: 0 0 0 0 rgba(179,54,28,0.5); }
+    70% { box-shadow: 0 0 0 8px rgba(179,54,28,0); }
+    100% { box-shadow: 0 0 0 0 rgba(179,54,28,0); }
+  }
+  .ticker b { color: var(--ink); font-weight: 700; }
+  .ticker .sep { color: var(--rule); }
+
+  /* --- Section --- */
+  section { margin-bottom: 40px; }
+  .section-head {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    border-bottom: 2px solid var(--ink);
+    padding-bottom: 6px;
+    margin-bottom: 18px;
+  }
+  .section-head h2 {
+    font-family: 'Fraunces', serif;
+    font-weight: 600;
+    font-size: 22px;
+    letter-spacing: -0.01em;
+    margin: 0;
+  }
+  .section-head .meta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    margin-left: auto;
+  }
+
+  /* --- Top margins --- */
+  .leaderboard {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+    gap: 0;
+    border-top: 1px solid var(--rule);
+  }
+  .lb-row {
+    display: grid;
+    grid-template-columns: 32px 1fr auto;
+    gap: 14px;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--rule);
+    align-items: center;
+  }
+  .lb-row .rank {
+    font-family: 'Fraunces', serif;
+    font-weight: 800;
+    font-size: 22px;
+    color: var(--accent);
+    font-variation-settings: "opsz" 144;
+  }
+  .lb-row .rank.low { color: var(--ink-soft); }
+  .lb-row .who .name {
+    font-family: 'Fraunces', serif;
+    font-weight: 600;
+    font-size: 16px;
+    letter-spacing: -0.01em;
+  }
+  .lb-row .who .meta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--ink-soft);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    margin-top: 2px;
+  }
+  .lb-row .margin {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 18px;
+    font-weight: 700;
+    text-align: right;
+  }
+  .lb-row .margin small {
+    display: block;
+    font-size: 9px;
+    font-weight: 400;
+    color: var(--ink-soft);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  /* --- Party bars --- */
+  .parties { display: flex; flex-direction: column; gap: 10px; }
+  .party-row { display: grid; grid-template-columns: 220px 1fr 180px; gap: 16px; align-items: center; }
+  .party-row .name {
+    font-family: 'Fraunces', serif;
+    font-weight: 600;
+    font-size: 15px;
+    letter-spacing: -0.01em;
+  }
+  .party-row .name small {
+    display: block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    color: var(--ink-soft);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-weight: 400;
+    margin-top: 2px;
+  }
+  .bar {
+    position: relative;
+    height: 28px;
+    background: var(--paper-2);
+    border: 1px solid var(--rule);
+    overflow: hidden;
+  }
+  .bar .seg {
+    position: absolute;
+    top: 0; bottom: 0;
+    transition: width 0.6s cubic-bezier(.2,.7,.2,1);
+  }
+  .bar .seg.won { left: 0; background: var(--ink); }
+  .bar .seg.lead { background: var(--party-color, var(--ink-soft)); opacity: 0.85; }
+  .bar .seg.trail { background: var(--rule); }
+  .party-row .nums {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    text-align: right;
+    color: var(--ink-soft);
+  }
+  .party-row .nums b { color: var(--ink); font-weight: 700; }
+  .party-row .nums .total {
+    font-size: 22px;
+    color: var(--ink);
+    font-weight: 700;
+    margin-right: 8px;
+    font-family: 'Fraunces', serif;
+    font-variation-settings: "opsz" 144;
+  }
+
+  /* --- Full table --- */
+  .controls {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+  }
+  .controls input, .controls select {
+    font: 12px 'JetBrains Mono', monospace;
+    padding: 8px 12px;
+    background: var(--paper);
+    border: 1px solid var(--ink);
+    color: var(--ink);
+    border-radius: 0;
+  }
+  .controls input { min-width: 240px; }
+  .controls input:focus, .controls select:focus { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+  table.full {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  table.full th {
+    background: var(--ink);
+    color: var(--paper);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    text-align: left;
+    padding: 8px 10px;
+    cursor: pointer;
+    user-select: none;
+    position: sticky;
+    top: 0;
+  }
+  table.full th:hover { background: var(--accent); }
+  table.full th .arrow { opacity: 0.4; margin-left: 4px; }
+  table.full th.active .arrow { opacity: 1; color: var(--accent); }
+  table.full td {
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--rule);
+  }
+  table.full tbody tr:nth-child(even) { background: rgba(0,0,0,0.018); }
+  table.full tbody tr:hover { background: rgba(179,54,28,0.06); }
+  table.full td.const {
+    font-family: 'Fraunces', serif;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  table.full td.margin {
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 700;
+    text-align: right;
+  }
+  table.full td.muted { color: var(--ink-soft); }
+  .party-tag {
+    display: inline-block;
+    padding: 2px 8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    background: var(--paper-2);
+    border-left: 3px solid var(--party-color, var(--ink-soft));
+  }
+
+  /* --- Alerts (fetch / scrape health) --- */
+  .banner {
+    margin: 0 0 24px;
+    padding: 14px 18px;
+    border: 1px solid var(--ink);
+    font-family: 'Inter Tight', sans-serif;
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  .banner strong {
+    font-family: 'Fraunces', serif;
+    font-weight: 600;
+    display: block;
+    margin-bottom: 6px;
+    font-size: 15px;
+  }
+  .banner.error {
+    background: rgba(179, 54, 28, 0.08);
+    border-color: var(--accent);
+  }
+  .banner.warn {
+    background: rgba(184, 144, 42, 0.12);
+    border-color: var(--gold);
+  }
+  .banner code {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    display: block;
+    margin-top: 10px;
+    padding: 10px 12px;
+    background: var(--paper);
+    border: 1px solid var(--rule);
+    word-break: break-word;
+  }
+
+  /* --- Empty state --- */
+  .empty {
+    text-align: center;
+    padding: 80px 20px;
+    font-family: 'Fraunces', serif;
+    font-style: italic;
+    color: var(--ink-soft);
+    font-size: 18px;
+  }
+  .empty code {
+    display: block;
+    margin-top: 16px;
+    font-style: normal;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--ink);
+    background: var(--paper-2);
+    padding: 12px 16px;
+    border: 1px solid var(--rule);
+    max-width: 480px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  /* --- Footnote --- */
+  footer {
+    margin-top: 60px;
+    padding-top: 18px;
+    border-top: 1px solid var(--rule);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--ink-soft);
+    letter-spacing: 0.04em;
+    line-height: 1.7;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="masthead">
+    <div class="left" id="m-left">refreshing every 2m</div>
+    <h1>The <em>Trend</em> Sheet</h1>
+    <div class="right" id="m-right">Tamil Nadu · 2026</div>
+  </header>
+  <p class="deck">A live readout of the General Election to Assembly Constituencies, May 2026.</p>
+
+  <div class="ticker" id="ticker">
+    <span><span class="dot" id="t-dot"></span><b id="t-status">awaiting first scrape…</b></span>
+    <span id="t-extra" class="sep" style="display:none"></span>
+  </div>
+
+  <div id="content">
+    <div class="empty">
+      No data yet. Start the scraper, then this page will fill in.
+      <code>python3 scraper.py</code>
+    </div>
+  </div>
+
+  <footer>
+    Source: Election Commission of India — results.eci.gov.in/ResultAcGenMay2026.<br>
+    Trends are based on partial counting rounds and shift as later rounds are tallied.<br>
+    Dashboard refreshes data every 30&nbsp;seconds; scraper polls ECI every 2&nbsp;minutes.
+  </footer>
+</div>
+
+<script>
+const PARTY_COLORS = {
+  'Dravida Munnetra Kazhagam': '#b3361c',
+  'All India Anna Dravida Munnetra Kazhagam': '#1f4d3f',
+  'Tamilaga Vettri Kazhagam': '#b8902a',
+  'Bharatiya Janata Party': '#d97706',
+  'Indian National Congress': '#1d4ed8',
+  'Pattali Makkal Katchi': '#7c3aed',
+  'Communist Party of India': '#991b1b',
+  'Communist Party of India (Marxist)': '#dc2626',
+  'Desiya Murpokku Dravida Kazhagam': '#0891b2',
+  'Viduthalai Chiruthaigal Katchi': '#0d9488',
+  'Amma Makkal Munnettra Kazagam': '#65a30d',
+};
+const PARTY_SHORT = {
+  'Dravida Munnetra Kazhagam': 'DMK',
+  'All India Anna Dravida Munnetra Kazhagam': 'AIADMK',
+  'Tamilaga Vettri Kazhagam': 'TVK',
+  'Bharatiya Janata Party': 'BJP',
+  'Indian National Congress': 'INC',
+  'Pattali Makkal Katchi': 'PMK',
+  'Communist Party of India': 'CPI',
+  'Communist Party of India (Marxist)': 'CPI(M)',
+  'Desiya Murpokku Dravida Kazhagam': 'DMDK',
+  'Viduthalai Chiruthaigal Katchi': 'VCK',
+  'Amma Makkal Munnettra Kazagam': 'AMMK',
+};
+const partyColor = p => PARTY_COLORS[p] || '#54493a';
+const partyShort = p => PARTY_SHORT[p] || (p ? p.split(/\s+/).slice(0, 3).map(w => w[0]).join('') : '—');
+
+const fmt = n => n == null ? '—' : n.toLocaleString('en-IN');
+
+let state = { sortKey: 'margin', sortDir: -1, filter: '', partyFilter: '' };
+let lastData = null;
+let lastFetchError = null;
+
+async function fetchData() {
+  try {
+    const r = await fetch('data.json?t=' + Date.now(), { cache: 'no-store' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const j = await r.json();
+    lastFetchError = null;
+    return j;
+  } catch (e) {
+    lastFetchError = e && e.message ? e.message : String(e);
+    return null;
+  }
+}
+
+function pageStatusList(d) {
+  return Array.isArray(d.page_status) ? d.page_status : [];
+}
+
+function renderTicker(d, opts = {}) {
+  const el = document.getElementById('t-status');
+  const dot = document.getElementById('t-dot');
+  const extra = document.getElementById('t-extra');
+  if (!d) {
+    el.textContent = lastFetchError
+      ? 'could not load data.json — ' + lastFetchError
+      : 'no data file found';
+    if (dot) dot.style.background = 'var(--gold)';
+    if (extra) extra.style.display = 'none';
+    return;
+  }
+  if (dot) dot.style.background = opts.stale ? 'var(--gold)' : 'var(--accent)';
+  if (extra) {
+    if (opts.stale) {
+      extra.style.display = 'inline';
+      extra.textContent = ' · reload failed — showing last good data';
+    } else {
+      extra.style.display = 'none';
+    }
+  }
+  const t = new Date(d.scraped_at_local || d.scraped_at_utc);
+  const pretty = Number.isNaN(t.getTime())
+    ? '—'
+    : t.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true });
+  const ps = pageStatusList(d);
+  const okCount = ps.filter(p => p.ok).length;
+  const total = d.total_constituencies != null ? d.total_constituencies : '—';
+  el.innerHTML = `last scrape <b>${pretty}</b>` +
+    `<span class="sep"> · </span>${d.rows_with_data}/${total} constituencies` +
+    `<span class="sep"> · </span>${d.rows_with_margin} with margins` +
+    `<span class="sep"> · </span>${okCount}/12 pages ok`;
+}
+
+function scrapeHealthBanner(d) {
+  const ps = pageStatusList(d);
+  if (!ps.length) return '';
+  const ok = ps.filter(p => p.ok);
+  const failed = ps.filter(p => !p.ok);
+  if (failed.length === 0) return '';
+  const sample = failed[0].error || 'unknown';
+  const sameErr = failed.every(p => (p.error || '') === (failed[0].error || ''));
+  const errLine = sameErr ? sample : 'several different errors (see data.json page_status)';
+
+  if (ok.length === 0) {
+    const hint403 = /403|Forbidden|curl-cffi/i.test(errLine)
+      ? 'ECI uses Akamai TLS/bot checks — install <code>curl-cffi</code> (<code>pip install -r requirements.txt</code>) so the scraper can impersonate Chrome. Plain <code>urllib</code> is usually blocked.'
+      : 'If the site opens in a normal browser but every page fails here, check the scraper log and <code>scraper.py</code> fetch settings.';
+    return `<div class="banner error">
+      <strong>Scraper could not load any ECI pages</strong>
+      All ${failed.length} paginated requests failed (${errLine}). The table below stays empty until at least one page returns HTML.
+      <code>${hint403}</code>
+    </div>`;
+  }
+  return `<div class="banner warn">
+    <strong>Partial scrape</strong>
+    ${ok.length} of 12 pages succeeded; ${failed.length} failed (${errLine}). Counts may be incomplete until all pages succeed.
+  </div>`;
+}
+
+function renderTopMargins(rows) {
+  if (!rows || !rows.length) return '<p class="empty">No margins reported yet.</p>';
+  return `<div class="leaderboard">` + rows.slice(0, 10).map((r, i) => `
+    <div class="lb-row">
+      <div class="rank ${i >= 3 ? 'low' : ''}">${String(i + 1).padStart(2, '0')}</div>
+      <div class="who">
+        <div class="name">${r.constituency} <span style="color:var(--ink-soft);font-weight:400">— ${r.leading_candidate || '—'}</span></div>
+        <div class="meta" style="--party-color:${partyColor(r.leading_party)}">
+          <span class="party-tag" style="--party-color:${partyColor(r.leading_party)}">${partyShort(r.leading_party)}</span>
+          <span style="margin-left:8px">over ${partyShort(r.trailing_party)} · round ${r.round || '—'}</span>
+        </div>
+      </div>
+      <div class="margin">${fmt(r.margin)}<small>votes</small></div>
+    </div>`).join('') + `</div>`;
+}
+
+function renderParties(stats) {
+  if (!stats || !stats.length) return '<p class="empty">No party data yet.</p>';
+  const max = Math.max(...stats.map(s => s.leading + s.won + s.trailing), 1);
+  return `<div class="parties">` + stats.map(s => {
+    const total = s.leading + s.won;
+    const wonPct = (s.won / max) * 100;
+    const leadPct = (s.leading / max) * 100;
+    const trailPct = (s.trailing / max) * 100;
+    return `
+    <div class="party-row" style="--party-color:${partyColor(s.party)}">
+      <div class="name">${partyShort(s.party)}<small>${s.party}</small></div>
+      <div class="bar">
+        <div class="seg won" style="width:${wonPct}%"></div>
+        <div class="seg lead" style="left:${wonPct}%; width:${leadPct}%"></div>
+        <div class="seg trail" style="left:${wonPct + leadPct}%; width:${trailPct}%"></div>
+      </div>
+      <div class="nums"><span class="total">${total}</span><b>${s.won}</b> won · <b>${s.leading}</b> lead · ${s.trailing} trail</div>
+    </div>`;
+  }).join('') + `</div>
+  <div style="margin-top:14px;font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--ink-soft);letter-spacing:0.06em;text-transform:uppercase">
+    <span style="display:inline-block;width:10px;height:10px;background:var(--ink);vertical-align:middle;margin-right:4px"></span>won
+    <span style="margin-left:14px;display:inline-block;width:10px;height:10px;background:currentColor;vertical-align:middle;margin-right:4px;color:var(--ink-soft)"></span>leading
+    <span style="margin-left:14px;display:inline-block;width:10px;height:10px;background:var(--rule);vertical-align:middle;margin-right:4px"></span>trailing
+  </div>`;
+}
+
+function renderTable(rows) {
+  if (!rows || !rows.length) return '<p class="empty">No constituency data yet.</p>';
+  const cols = [
+    { k: 'const_no', label: '#', cls: 'muted' },
+    { k: 'constituency', label: 'Constituency', cls: 'const' },
+    { k: 'leading_candidate', label: 'Leading' },
+    { k: 'leading_party', label: 'Party', render: v => v ? `<span class="party-tag" style="--party-color:${partyColor(v)}">${partyShort(v)}</span>` : '—' },
+    { k: 'trailing_candidate', label: 'Trailing', cls: 'muted' },
+    { k: 'trailing_party', label: '', render: v => v ? `<span class="party-tag" style="--party-color:${partyColor(v)}">${partyShort(v)}</span>` : '—' },
+    { k: 'margin', label: 'Margin', cls: 'margin', render: v => fmt(v) },
+    { k: 'round', label: 'Round', cls: 'muted' },
+    { k: 'status', label: 'Status', cls: 'muted' },
+  ];
+
+  // filter
+  let view = rows.slice();
+  const q = state.filter.trim().toLowerCase();
+  if (q) view = view.filter(r =>
+    (r.constituency || '').toLowerCase().includes(q) ||
+    (r.leading_candidate || '').toLowerCase().includes(q) ||
+    (r.trailing_candidate || '').toLowerCase().includes(q));
+  if (state.partyFilter) view = view.filter(r => r.leading_party === state.partyFilter);
+
+  // sort
+  const sk = state.sortKey, dir = state.sortDir;
+  view.sort((a, b) => {
+    let av = a[sk], bv = b[sk];
+    if (av == null && bv == null) return 0;
+    if (av == null) return 1;
+    if (bv == null) return -1;
+    if (typeof av === 'number') return (av - bv) * dir;
+    return String(av).localeCompare(String(bv)) * dir;
+  });
+
+  const head = cols.map(c => `<th data-key="${c.k}" class="${state.sortKey === c.k ? 'active' : ''}">
+    ${c.label}<span class="arrow">${state.sortKey === c.k ? (dir === 1 ? '↑' : '↓') : '↕'}</span>
+  </th>`).join('');
+
+  const body = view.map(r => '<tr>' + cols.map(c => {
+    const v = r[c.k];
+    const out = c.render ? c.render(v) : (v == null ? '—' : v);
+    return `<td class="${c.cls || ''}">${out}</td>`;
+  }).join('') + '</tr>').join('');
+
+  return `
+    <div class="controls">
+      <input id="search" placeholder="search constituency or candidate…" value="${state.filter.replace(/"/g, '&quot;')}">
+      <select id="party-filter">
+        <option value="">all parties (leading)</option>
+        ${[...new Set(rows.map(r => r.leading_party).filter(Boolean))].sort().map(p =>
+          `<option value="${p}" ${p === state.partyFilter ? 'selected' : ''}>${partyShort(p)} — ${p}</option>`).join('')}
+      </select>
+      <span style="font:11px 'JetBrains Mono',monospace;color:var(--ink-soft);align-self:center">showing ${view.length} of ${rows.length}</span>
+    </div>
+    <div style="overflow-x:auto"><table class="full"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
+}
+
+function attachTableHandlers() {
+  document.querySelectorAll('table.full th').forEach(th => {
+    th.onclick = () => {
+      const k = th.dataset.key;
+      if (state.sortKey === k) state.sortDir *= -1;
+      else { state.sortKey = k; state.sortDir = (k === 'margin' || k === 'const_no') ? -1 : 1; }
+      render(lastData);
+    };
+  });
+  const s = document.getElementById('search');
+  if (s) s.oninput = e => { state.filter = e.target.value; render(lastData); s.focus(); };
+  const pf = document.getElementById('party-filter');
+  if (pf) pf.onchange = e => { state.partyFilter = e.target.value; render(lastData); };
+}
+
+function render(d) {
+  if (!d) return;
+  lastData = d;
+  renderTicker(d, {});
+  const health = scrapeHealthBanner(d);
+  document.getElementById('content').innerHTML = health + `
+    <section>
+      <div class="section-head">
+        <h2>Top Margins</h2>
+        <span class="meta">leading by votes · top 10</span>
+      </div>
+      ${renderTopMargins(d.top_margins)}
+    </section>
+    <section>
+      <div class="section-head">
+        <h2>Party Standings</h2>
+        <span class="meta">won · leading · trailing</span>
+      </div>
+      ${renderParties(d.party_stats)}
+    </section>
+    <section>
+      <div class="section-head">
+        <h2>All Constituencies</h2>
+        <span class="meta">click headers to sort</span>
+      </div>
+      ${renderTable(d.rows)}
+    </section>`;
+  attachTableHandlers();
+}
+
+function renderFetchFailure() {
+  renderTicker(null);
+  const msg = lastFetchError || 'Unknown error';
+  document.getElementById('content').innerHTML = `
+    <div class="banner error">
+      <strong>Could not read data.json</strong>
+      Serve this folder over HTTP (for example <code>python3 run.py</code>) so the dashboard can fetch the file. Opening dashboard.html via file:// will usually block fetch().
+      <code>${msg}</code>
+    </div>
+    <div class="empty" style="padding-top:24px">
+      Fix the issue above, then this page will load on the next refresh (every 30&nbsp;s) or after you reload the tab.
+    </div>`;
+}
+
+async function tick() {
+  const d = await fetchData();
+  if (d) {
+    render(d);
+    return;
+  }
+  if (lastData) {
+    renderTicker(lastData, { stale: true });
+    return;
+  }
+  renderFetchFailure();
+}
+tick();
+setInterval(tick, 30_000); // refresh from disk every 30s
+</script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+services:
+  eci-dashboard:
+    build: .
+    ports:
+      - "${HOST_PORT:-8765}:8765"
+    environment:
+      ECI_BIND_HOST: "0.0.0.0"
+      SKIP_BROWSER: "1"
+      # Optional: ECI_DASHBOARD_PORT: "8765"

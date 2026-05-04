@@ -1,0 +1,28 @@
+{
+  "name": "ECI TN dashboard",
+  "build": {
+    "context": "..",
+    "dockerfile": "../Dockerfile"
+  },
+  "workspaceFolder": "/app",
+  "workspaceMount": "source=${localWorkspaceFolder},target=/app,type=bind,consistency=cached",
+  "forwardPorts": [8765],
+  "portsAttributes": {
+    "8765": {
+      "label": "ECI dashboard",
+      "onAutoForward": "notify"
+    }
+  },
+  "remoteEnv": {
+    "ECI_BIND_HOST": "0.0.0.0",
+    "SKIP_BROWSER": "1"
+  },
+  "postCreateCommand": "pip install --no-cache-dir -r requirements.txt",
+  "customizations": {
+    "vscode": {
+      "settings": {
+        "python.defaultInterpreterPath": "/usr/local/bin/python"
+      }
+    }
+  }
+}
